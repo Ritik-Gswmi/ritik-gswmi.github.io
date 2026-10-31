@@ -1,0 +1,380 @@
+import type { Edge, Node } from "@xyflow/react";
+import type { ArchitectureConfig, ComponentDetail } from "../types";
+
+const nodeStyle = {
+  background: "hsl(228 15% 10%)",
+  border: "1px solid hsl(228 10% 18%)",
+  borderRadius: "8px",
+  padding: "12px 16px",
+  color: "#e5e7eb",
+  fontSize: "13px",
+  fontFamily: "'JetBrains Mono', monospace",
+  width: 190,
+};
+
+const makeNode = (id: string, label: string, x: number, y: number): Node => ({
+  id,
+  position: { x, y },
+  data: { label },
+  style: nodeStyle,
+});
+
+const makeEdge = (id: string, source: string, target: string): Edge => ({
+  id,
+  source,
+  target,
+  animated: true,
+  style: { stroke: "hsl(160 100% 50% / 0.5)" },
+});
+
+const makeConfig = (config: ArchitectureConfig): ArchitectureConfig => config;
+
+export const aiTaskProcessingConfig = makeConfig({
+  id: "ai-task-processing-platform",
+  title: "System Architecture Flow",
+  subtitle: "AI Task Processing Platform",
+  description:
+    "A task moves from the React dashboard to the Node.js API, is queued in Redis, processed by a Python worker, and saved in MongoDB for the dashboard to retrieve.",
+  nodes: [
+    makeNode("client", "Learner / User", 20, 30),
+    makeNode("frontend", "React Dashboard", 20, 160),
+    makeNode("api", "Node.js API", 20, 300),
+    makeNode("database", "MongoDB", 270, 300),
+    makeNode("queue", "Redis Queue", 270, 440),
+    makeNode("worker", "Python Worker", 520, 440),
+  ],
+  edges: [
+    makeEdge("client-frontend", "client", "frontend"),
+    makeEdge("frontend-api", "frontend", "api"),
+    makeEdge("api-database-create", "api", "database"),
+    makeEdge("api-queue", "api", "queue"),
+    makeEdge("queue-worker", "queue", "worker"),
+    makeEdge("worker-database-result", "worker", "database"),
+    makeEdge("database-frontend-result", "database", "frontend"),
+  ],
+  componentDetails: {
+    client: {
+      id: "client",
+      label: "User",
+      icon: "👤",
+      purpose: "Creates text-processing tasks and reviews their status and results.",
+    },
+    frontend: {
+      id: "frontend",
+      label: "React Dashboard",
+      icon: "🖥️",
+      purpose: "Provides task creation and task history views.",
+      responsibilities: ["Submit task requests", "Refresh task status and display results"],
+      tech: ["React", "Vite"],
+    },
+    api: {
+      id: "api",
+      label: "Node.js API",
+      icon: "⚡",
+      purpose: "Authenticates users, records tasks, and hands processing work to the queue.",
+      responsibilities: ["Handle JWT registration and login", "Create task records", "Enqueue work in Redis"],
+      tech: ["Node.js", "Express"],
+    },
+    database: {
+      id: "database",
+      label: "MongoDB",
+      icon: "🗄️",
+      purpose: "Stores task ownership, status, and completed output.",
+      dataStored: ["User records", "Task operation and input", "Task status and result"],
+    },
+    queue: {
+      id: "queue",
+      label: "Redis Queue",
+      icon: "📬",
+      purpose: "Buffers task work between the API and the background processor.",
+      benefits: ["Keeps processing outside the API request path", "Allows the worker to consume queued work independently"],
+      tech: ["Redis"],
+    },
+    worker: {
+      id: "worker",
+      label: "Python Worker",
+      icon: "🐍",
+      purpose: "Consumes queued jobs, applies the selected text operation, and saves the outcome.",
+      tasks: ["Process uppercase, lowercase, reverse, and word-count jobs", "Update the task record in MongoDB"],
+      tech: ["Python"],
+    },
+  },
+  simulationPath: ["client", "frontend", "api", "database", "queue", "worker", "database", "frontend"],
+  simulationMetrics: [
+    { label: "Processing", value: "Asynchronous", icon: "↗" },
+    { label: "Queue", value: "Redis", icon: "▤" },
+    { label: "Worker", value: "Python", icon: "⚙" },
+    { label: "Task Store", value: "MongoDB", icon: "◉" },
+  ],
+  engineeringNotes: {
+    scalingStrategy: ["The worker runs separately from the API", "Redis buffers work between services"],
+    challengesSolved: ["Track task progress beyond the initial request", "Return worker results to the dashboard through persisted task records"],
+  },
+});
+
+export const zynetraConfig = makeConfig({
+  id: "zynetra",
+  title: "System Architecture Flow",
+  subtitle: "Zynetra Micro-Learning App",
+  description:
+    "The Expo app loads learning content and progress from the NestJS API, which uses MongoDB. Notifications and deep links bring learners back into the relevant app flow.",
+  nodes: [
+    makeNode("learner", "Learner", 250, 20),
+    makeNode("mobile", "Expo Mobile App", 250, 150),
+    makeNode("api", "NestJS REST API", 250, 300),
+    makeNode("auth", "JWT Authentication", 0, 440),
+    makeNode("database", "MongoDB", 250, 440),
+    makeNode("notifications", "Push Notifications / Deep Links", 500, 440),
+  ],
+  edges: [
+    makeEdge("learner-mobile", "learner", "mobile"),
+    makeEdge("mobile-api", "mobile", "api"),
+    makeEdge("api-auth", "api", "auth"),
+    makeEdge("api-database", "api", "database"),
+    makeEdge("api-notifications", "api", "notifications"),
+    makeEdge("notifications-mobile", "notifications", "mobile"),
+  ],
+  componentDetails: {
+    learner: {
+      id: "learner",
+      label: "Learner",
+      icon: "👤",
+      purpose: "Discovers courses, completes lessons and quizzes, and checks learning progress.",
+    },
+    mobile: {
+      id: "mobile",
+      label: "Expo Mobile App",
+      icon: "📱",
+      purpose: "Delivers the cross-platform learning experience and connects to the REST API.",
+      responsibilities: ["Course discovery, lessons, quizzes, and progress views", "Persist client state", "Handle notification links and reminders"],
+      tech: ["React Native", "Expo", "React Query", "Zustand", "AsyncStorage"],
+    },
+    api: {
+      id: "api",
+      label: "NestJS REST API",
+      icon: "⚡",
+      purpose: "Provides backend endpoints for authentication, courses, and learner progress.",
+      responsibilities: ["Serve REST endpoints", "Manage course and progress data", "Integrate with MongoDB"],
+      tech: ["NestJS", "TypeScript", "Mongoose"],
+    },
+    auth: {
+      id: "auth",
+      label: "JWT Authentication",
+      icon: "🔐",
+      purpose: "Protects account-backed learning features while the app also supports guest mode.",
+      responsibilities: ["Authenticate users", "Authorize protected API requests"],
+      tech: ["Passport.js", "JWT"],
+    },
+    database: {
+      id: "database",
+      label: "MongoDB",
+      icon: "🗄️",
+      purpose: "Stores application data used by the API, including course and user progress records.",
+      dataStored: ["Users", "Courses", "Learning progress"],
+      tech: ["MongoDB", "Mongoose"],
+    },
+    notifications: {
+      id: "notifications",
+      label: "Notifications & Deep Links",
+      icon: "🔔",
+      purpose: "Reminds learners to return and routes notification taps into the mobile app.",
+      responsibilities: ["Deliver local and push notifications", "Open linked app destinations"],
+      tech: ["Expo Notifications", "Expo Linking"],
+    },
+  },
+  simulationPath: ["learner", "mobile", "api", "auth", "database", "notifications", "mobile"],
+  simulationMetrics: [
+    { label: "Client", value: "Expo", icon: "📱" },
+    { label: "API", value: "NestJS", icon: "⚡" },
+    { label: "Data Store", value: "MongoDB", icon: "◉" },
+    { label: "Return Path", value: "Deep Links", icon: "↩" },
+  ],
+  engineeringNotes: {
+    scalingStrategy: ["Keep the mobile client and REST API as separate application layers", "Use React Query to manage API-backed client data"],
+    challengesSolved: ["Route notification taps back into app destinations", "Support both signed-in and guest learning flows"],
+  },
+});
+
+export const golfCharityConfig = makeConfig({
+  id: "golf-charity-platform",
+  title: "System Architecture Flow",
+  subtitle: "Golf Charity Platform",
+  description:
+    "The Next.js app handles user journeys and protected dashboard routes, while Supabase Auth and PostgreSQL with Row Level Security manage identity and data access. Subscription checkout currently follows a mock payment flow.",
+  nodes: [
+    makeNode("user", "Member", 250, 20),
+    makeNode("app", "Next.js App Router", 250, 150),
+    makeNode("auth", "Supabase Auth", 0, 300),
+    makeNode("middleware", "Protected Route Middleware", 250, 300),
+    makeNode("api", "App API Routes", 500, 300),
+    makeNode("database", "Supabase PostgreSQL + RLS", 250, 450),
+    makeNode("payments", "Mock Subscription Flow", 500, 450),
+  ],
+  edges: [
+    makeEdge("user-app", "user", "app"),
+    makeEdge("app-auth", "app", "auth"),
+    makeEdge("app-middleware", "app", "middleware"),
+    makeEdge("middleware-database", "middleware", "database"),
+    makeEdge("app-api", "app", "api"),
+    makeEdge("api-database", "api", "database"),
+    makeEdge("api-payments", "api", "payments"),
+    makeEdge("payments-database", "payments", "database"),
+  ],
+  componentDetails: {
+    user: {
+      id: "user",
+      label: "Member",
+      icon: "👤",
+      purpose: "Tracks golf scores, participates in monthly draws, and manages charity and subscription preferences.",
+    },
+    app: {
+      id: "app",
+      label: "Next.js App Router",
+      icon: "🖥️",
+      purpose: "Renders the public site and member dashboard and connects UI flows to Supabase and app routes.",
+      responsibilities: ["Render score, draw, charity, and subscription experiences", "Start authentication and subscription flows"],
+      tech: ["Next.js", "React", "TypeScript"],
+    },
+    auth: {
+      id: "auth",
+      label: "Supabase Auth",
+      icon: "🔐",
+      purpose: "Handles account sign-in and provides identity for protected member experiences.",
+      tech: ["Supabase Auth"],
+    },
+    middleware: {
+      id: "middleware",
+      label: "Protected Route Middleware",
+      icon: "🛡️",
+      purpose: "Checks protected dashboard access and subscription status before serving member pages.",
+      responsibilities: ["Guard dashboard routes", "Require an active subscription for protected areas"],
+      tech: ["Next.js Middleware"],
+    },
+    api: {
+      id: "api",
+      label: "App API Routes",
+      icon: "⚡",
+      purpose: "Coordinates application operations such as score management and subscription checkout confirmation.",
+      responsibilities: ["Apply score limit logic", "Run mock checkout and subscription confirmation flows"],
+      tech: ["Next.js API Routes"],
+    },
+    database: {
+      id: "database",
+      label: "Supabase PostgreSQL + RLS",
+      icon: "🗄️",
+      purpose: "Persists platform data and applies Row Level Security policies to database access.",
+      dataStored: ["Profiles and subscription state", "Golf scores and monthly draws", "Charity preferences"],
+      tech: ["PostgreSQL", "Supabase RLS"],
+    },
+    payments: {
+      id: "payments",
+      label: "Mock Subscription Flow",
+      icon: "💳",
+      purpose: "Models checkout and subscription confirmation with a mock gateway in the current implementation.",
+      responsibilities: ["Start mock checkout", "Confirm subscription state", "Keep the flow ready for a Stripe integration"],
+    },
+  },
+  simulationPath: ["user", "app", "auth", "middleware", "api", "payments", "database"],
+  simulationMetrics: [
+    { label: "Web App", value: "Next.js", icon: "▣" },
+    { label: "Identity", value: "Supabase Auth", icon: "🔐" },
+    { label: "Data Access", value: "RLS", icon: "🛡" },
+    { label: "Payments", value: "Mock Flow", icon: "⇄" },
+  ],
+  engineeringNotes: {
+    scalingStrategy: ["Use managed Supabase services for authentication and PostgreSQL", "Keep route protection and database access policies as separate checks"],
+    challengesSolved: ["Enforce dashboard subscription access", "Maintain score limits and per-user data access", "Represent payment flows without live Stripe processing"],
+  },
+});
+
+export const shaadiBioConfig = makeConfig({
+  id: "shaadibio",
+  title: "System Architecture Flow",
+  subtitle: "ShaadiBio Biodata Generator",
+  description:
+    "The React app sends authenticated profile and biodata operations to the Express API. The API validates access and persists records in MongoDB, while the client previews and exports finished biodata PDFs.",
+  nodes: [
+    makeNode("user", "Biodata Creator", 250, 20),
+    makeNode("frontend", "React / Vite App", 250, 150),
+    makeNode("auth", "JWT Auth + Access Checks", 0, 300),
+    makeNode("api", "Express REST API", 250, 300),
+    makeNode("database", "MongoDB", 500, 300),
+    makeNode("media", "Profile Photo Upload", 0, 450),
+    makeNode("pdf", "Preview & PDF Export", 250, 450),
+  ],
+  edges: [
+    makeEdge("user-frontend", "user", "frontend"),
+    makeEdge("frontend-auth", "frontend", "auth"),
+    makeEdge("frontend-api", "frontend", "api"),
+    makeEdge("auth-api", "auth", "api"),
+    makeEdge("api-database", "api", "database"),
+    makeEdge("frontend-media", "frontend", "media"),
+    makeEdge("frontend-pdf", "frontend", "pdf"),
+    makeEdge("database-frontend", "database", "frontend"),
+  ],
+  componentDetails: {
+    user: {
+      id: "user",
+      label: "Biodata Creator",
+      icon: "👤",
+      purpose: "Creates, updates, previews, and downloads a marriage biodata profile.",
+    },
+    frontend: {
+      id: "frontend",
+      label: "React / Vite App",
+      icon: "🖥️",
+      purpose: "Collects profile details, manages biodata editing, and presents templates and previews.",
+      responsibilities: ["Validate profile forms", "Manage templates and preview customization", "Call the backend API"],
+      tech: ["React", "Vite", "Context API"],
+    },
+    auth: {
+      id: "auth",
+      label: "JWT Auth + Access Checks",
+      icon: "🔐",
+      purpose: "Authenticates API requests and checks ownership or admin permissions for protected operations.",
+      responsibilities: ["Register and sign users in", "Protect profile and biodata endpoints", "Restrict admin operations"],
+      tech: ["JWT", "Express middleware"],
+    },
+    api: {
+      id: "api",
+      label: "Express REST API",
+      icon: "⚡",
+      purpose: "Provides authentication, profile, biodata, and administrative endpoints.",
+      responsibilities: ["Validate and persist biodata", "Enforce owner/admin permissions", "Support pagination and filtering"],
+      tech: ["Node.js", "Express.js"],
+    },
+    database: {
+      id: "database",
+      label: "MongoDB",
+      icon: "🗄️",
+      purpose: "Stores accounts and biodata records for retrieval and updates.",
+      dataStored: ["User accounts", "Personal and family biodata", "Visibility and profile settings"],
+      tech: ["MongoDB", "MongoDB Atlas"],
+    },
+    media: {
+      id: "media",
+      label: "Profile Photo Upload",
+      icon: "🖼️",
+      purpose: "Accepts profile images subject to file type and size restrictions.",
+      responsibilities: ["Validate uploaded image type", "Enforce upload size limits"],
+    },
+    pdf: {
+      id: "pdf",
+      label: "Preview & PDF Export",
+      icon: "📄",
+      purpose: "Renders biodata templates for review and provides a downloadable PDF output.",
+      responsibilities: ["Show a formatted preview", "Export the selected biodata as a PDF"],
+    },
+  },
+  simulationPath: ["user", "frontend", "auth", "api", "database", "frontend", "pdf"],
+  simulationMetrics: [
+    { label: "Frontend", value: "React / Vite", icon: "▣" },
+    { label: "API", value: "Express", icon: "⚡" },
+    { label: "Database", value: "MongoDB", icon: "◉" },
+    { label: "Document", value: "PDF Export", icon: "▤" },
+  ],
+  engineeringNotes: {
+    scalingStrategy: ["Separate frontend delivery from REST API operations", "Use MongoDB Atlas for managed document storage"],
+    challengesSolved: ["Protect user records with authentication and ownership checks", "Transform validated form data into customizable PDF-ready profiles", "Support public and admin biodata listing rules"],
+  },
+});
